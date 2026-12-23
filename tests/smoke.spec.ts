@@ -112,7 +112,6 @@ test.describe("the glass door's What's next bubble", () => {
 // their object, with the pointed corner on the object's side.
 test('speech bubbles stay on screen and beside their object', async ({ page, isMobile }) => {
   test.skip(isMobile, 'phones show the text in a bottom sheet instead')
-  test.slow() // 18 clicks across two viewports on software WebGL: triple the 45s budget
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 640 }]) {
     await page.setViewportSize(viewport)
     await page.goto('./?start=now&time=morning')

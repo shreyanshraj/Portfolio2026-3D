@@ -3,7 +3,9 @@ import { defineConfig, devices } from '@playwright/test'
 // Smoke tests against the production build (npm run build && npm run preview).
 export default defineConfig({
   testDir: 'tests',
-  timeout: 45_000,
+  // Several tests load the 3D room more than once, and CI renders it in
+  // software (no GPU), so give each test room to finish.
+  timeout: 90_000,
   retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: 'http://localhost:4173/',
