@@ -2,15 +2,15 @@ import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react'
 import { Bubble } from './ui/Bubble'
 import type { BubbleAction } from './ui/Bubble'
-import { ProjectPanel } from './ui/ProjectPanel'
 import { Resume } from './ui/Resume'
 import { ContactPanel } from './ui/ContactPanel'
 import { OBJECTS, ROLES } from './content'
-import type { ObjectId } from './content'
+import type { ObjectId, ProjectId } from './content'
 import type { View } from './scene/Experience'
 import { initialPhase, phaseAt } from './clock'
 import { toggleRadio, isPlaying } from './audio/radio'
 import { track } from './analytics'
+import { projectFromHash, projectsHash } from './roomLink'
 
 // Which side of the object its speech bubble opens on.
 // (The window has none: clicking it opens or closes it instead.)
@@ -18,6 +18,13 @@ const BUBBLE_SIDE: Partial<Record<ObjectId, 'left' | 'right'>> = { raj: 'right',
 
 // The 3D scene is split out so the résumé view never downloads three.js.
 const Experience = lazy(() => import('./scene/Experience'))
+// Write-up pages (with the write-ups' text and the Markdown renderer) load only
+// on /projects/<slug>.
+const WriteUpRoute = lazy(() => import('./ui/WriteUp').then((m) => ({ default: m.WriteUpRoute })))
+// The project panel (with its illustrations and which write-ups are published)
+// loads separately too, prefetched once the room is up (see Home).
+const loadProjectPanel = () => import('./ui/ProjectPanel')
+const ProjectPanel = lazy(() => loadProjectPanel().then((m) => ({ default: m.ProjectPanel })))
 
 // Checked before the 3D code is downloaded: some locked-down or older machines
 // have WebGL turned off, and three.js can't draw anything without it.
@@ -63,7 +70,24 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
   }
 }
 
-function useHashRoute() {
+type Route = { kind: 'room' } | { kind: 'resume' } | { kind: 'writeup'; slug: string }
+
+// /projects/<slug> is a write-up; otherwise the hash picks the room or the résumé.
+function parseRoute(pathname: string, hash: string): Route {
+  const m = /\/projects\/([^/]+)\/?$/.exec(pathname)
+  if (m) {
+    let slug = m[1]
+    try {
+      slug = decodeURIComponent(slug)
+    } catch {
+      // a malformed %-escape: keep it as typed, and it simply won't match a slug
+    }
+    return { kind: 'writeup', slug }
+  }
+  return hash === '#resume' ? { kind: 'resume' } : { kind: 'room' }
+}
+
+function useRoute(): Route {
   const [hash, setHash] = useState(window.location.hash)
   useEffect(() => {
     const on = () => {
@@ -73,8 +97,9 @@ function useHashRoute() {
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
-  return hash === '#resume' ? 'resume' : 'room'
+  return parseRoute(window.location.pathname, hash)
 }
+
 
 // The room's mood follows the visitor's clock, re-checked every minute.
 function usePhase() {
@@ -141,8 +166,23 @@ function RoleTicker() {
 }
 
 export default function App() {
-  const route = useHashRoute()
-  return route === 'resume' ? <Resume /> : <Home />
+  const route = useRoute()
+  switch (route.kind) {
+    case 'room':
+      return <Home />
+    case 'resume':
+      return <Resume />
+    case 'writeup':
+      return (
+        <Suspense fallback={null}>
+          <WriteUpRoute slug={route.slug} />
+        </Suspense>
+      )
+    default: {
+      const unhandled: never = route
+      throw new Error(`Unknown route: ${JSON.stringify(unhandled)}`)
+    }
+  }
 }
 
 function Home() {
@@ -155,17 +195,56 @@ function Home() {
   useEffect(() => {
     pickedRef.current = picked
   }, [picked])
-  const [view, setView] = useState<View>('room')
-  const [project, setProject] = useState('pantry')
+  // Arriving at /#projects/<id> (e.g. "Back to the room" on a write-up) opens
+  // the projects panel on that project, without the opening light-up again.
+  const [startProject] = useState(() => projectFromHash(window.location.hash))
+  const [view, setView] = useState<View>(startProject ? 'projects' : 'room')
+  const [project, setProject] = useState<ProjectId>(startProject ?? 'pantry')
   const [contactOpen, setContactOpen] = useState(false)
   const [failed, setFailed] = useState(() => !hasWebGL())
   const onSceneError = useCallback(() => setFailed(true), [])
   const phase = usePhase()
   // ?start=now skips the opening light-up (handy while developing)
-  const instant = new URLSearchParams(window.location.search).get('start') === 'now'
+  const instant = startProject !== null || new URLSearchParams(window.location.search).get('start') === 'now'
+
+  // Keep the URL at /#projects/<id> while the panel is open, so the browser's
+  // Back button from a write-up returns to the same project. replaceState adds
+  // no history entries. Other hashes (such as #room) are left alone.
+  useEffect(() => {
+    const { hash, pathname, search } = window.location
+    if (view === 'projects') {
+      if (hash !== projectsHash(project)) history.replaceState(history.state, '', projectsHash(project))
+    } else if (projectFromHash(hash)) {
+      history.replaceState(history.state, '', pathname + search)
+    }
+  }, [view, project])
+  // and a #projects/<id> typed or linked while here opens that project too
+  useEffect(() => {
+    const on = () => {
+      const id = projectFromHash(window.location.hash)
+      if (!id) return
+      setPicked(null)
+      setProject(id)
+      setView('projects')
+    }
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
 
   useEffect(() => {
     document.title = 'Shreyansh Raj'
+  }, [])
+
+  // Fetch the project panel's code once the room is idle, so "See projects"
+  // opens it without a wait. (Arriving at #projects/<id> loads it right away.)
+  useEffect(() => {
+    const prefetch = () => void loadProjectPanel()
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(prefetch, { timeout: 4000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const t = setTimeout(prefetch, 2000)
+    return () => clearTimeout(t)
   }, [])
 
   // hotspot buttons always open; clicking the object itself again closes it
@@ -310,7 +389,11 @@ function Home() {
         </div>
       )}
 
-      {view === 'projects' && <ProjectPanel current={project} onChoose={setProject} onBack={() => setView('room')} />}
+      {view === 'projects' && (
+        <Suspense fallback={null}>
+          <ProjectPanel current={project} onChoose={setProject} onBack={() => setView('room')} />
+        </Suspense>
+      )}
 
       {contactOpen && <ContactPanel onClose={() => setContactOpen(false)} />}
 

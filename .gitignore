@@ -2,6 +2,7 @@ src/scene/sources/inline.generated.js
 node_modules
 dist
 dist-inline
+dist-e2e
 src/scene/sources/inline-media.generated.js
 .DS_Store
 test-results
@@ -20,3 +21,6 @@ playwright-report
 .vscode/
 .idea/
 *.log
+
+# personal Claude Code settings (shared ones in .claude/settings.json can be committed)
+.claude/settings.local.json

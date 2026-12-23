@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig } from 'eslint/config'
 
 export default defineConfig(
-  { ignores: ['dist', 'dist-inline', 'src/scene/sources/*.generated.js', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', 'dist-inline', 'dist-e2e', 'src/scene/sources/*.generated.js', 'test-results', 'playwright-report'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx,mjs}'],

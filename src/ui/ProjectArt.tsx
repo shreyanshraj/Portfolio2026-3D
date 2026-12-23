@@ -1,6 +1,7 @@
 // Original illustrations for projects that have no public screenshots
 // (internal tools). Plain SVG in the room's palette: no logos, no downloads.
 import type { ComponentType, ReactNode } from 'react'
+import type { ProjectId } from '../content'
 
 const INK = '#2E3550'
 const SAGE = '#5E7A5A'
@@ -65,34 +66,28 @@ export function MigrationArt() {
   )
 }
 
-// A camera feed with detected faces boxed, beside the serverless pipeline
-// that processes the frames, and the two headline numbers.
+// A frame pulled from an uploaded video with the face boxed and matched,
+// beside the two-Lambda pipeline joined by S3 buckets, and the test-load result.
 export function CctvArt() {
   return (
-    <svg viewBox="0 0 320 200" role="img" aria-label="Diagram: a CCTV frame with two faces detected, and a pipeline from cameras through a queue and serverless functions to storage">
+    <svg viewBox="0 0 320 200" role="img" aria-label="Diagram: a frame from an uploaded video with a face detected and matched, and a pipeline from an S3 upload through an FFmpeg Lambda and a PyTorch Lambda to an S3 result">
       <rect width="320" height="200" fill="#1F2540" />
       <rect x="16" y="16" width="168" height="112" rx="6" fill="#2B3352" />
       <rect x="16" y="96" width="168" height="32" fill="#353E60" />
-      <circle cx="28" cy="27" r="3" fill={RUST} />
-      <text x="36" y="30" style={small}>CAM 03, live</text>
+      <text x="24" y="30" style={small}>test_01.mp4 · frame 1</text>
+      <g>
+        <circle cx="100" cy="66" r="13" fill="#8E9DB4" />
+        <path d="M78 114 q22 -36 44 0 z" fill="#6B7A94" />
+        <rect x="82" y="48" width="36" height="36" fill="none" stroke={SUN} strokeWidth="1.6" />
+        <rect x="82" y="37" width="64" height="10" rx="2" fill={SUN} />
+        <text x="85" y="44.5" style={{ ...small, fill: INK, fontWeight: 700 }}>Closest match</text>
+      </g>
       {([
-        [64, 62, 'Match 0.97', SUN],
-        [132, 68, 'Unknown', SOFT],
-      ] as const).map(([x, y, tag, c]) => (
-        <g key={x}>
-          <circle cx={x} cy={y} r="11" fill="#8E9DB4" />
-          <path d={`M${x - 18} ${y + 40} q18 -30 36 0 z`} fill="#6B7A94" />
-          <rect x={x - 15} y={y - 15} width="30" height="30" fill="none" stroke={c} strokeWidth="1.6" />
-          <rect x={x - 15} y={y - 25} width="52" height="10" rx="2" fill={c} />
-          <text x={x - 12} y={y - 17.5} style={{ ...small, fill: INK, fontWeight: 700 }}>{tag}</text>
-        </g>
-      ))}
-      {([
-        ['Cameras', 22],
-        ['EC2', 48],
-        ['SQS queue', 74],
-        ['Lambda', 100],
-        ['S3 results', 126],
+        ['S3 upload', 22],
+        ['Lambda: FFmpeg', 48],
+        ['S3 frame', 74],
+        ['Lambda: PyTorch', 100],
+        ['S3 result', 126],
       ] as const).map(([name, y], i, all) => (
         <g key={name}>
           <rect x="204" y={y - 6} width="100" height="18" rx="5" fill={i === 3 ? SAGE : '#3A4566'} />
@@ -101,11 +96,11 @@ export function CctvArt() {
         </g>
       ))}
       <rect x="16" y="146" width="140" height="40" rx="6" fill={PAPER} />
-      <text x="28" y="164" style={{ ...label, fill: INK, fontSize: 15, fontWeight: 800 }}>500+</text>
-      <text x="28" y="177" style={{ ...small, fill: INK }}>frames per minute, auto-scaling</text>
+      <text x="28" y="164" style={{ ...label, fill: INK, fontSize: 15, fontWeight: 800 }}>&lt; 300s</text>
+      <text x="28" y="177" style={{ ...small, fill: INK }}>100 videos, end to end</text>
       <rect x="164" y="146" width="140" height="40" rx="6" fill={PAPER} />
-      <text x="176" y="164" style={{ ...label, fill: INK, fontSize: 15, fontWeight: 800 }}>−80%</text>
-      <text x="176" y="177" style={{ ...small, fill: INK }}>end-to-end latency</text>
+      <text x="176" y="164" style={{ ...label, fill: INK, fontSize: 15, fontWeight: 800 }}>100%</text>
+      <text x="176" y="177" style={{ ...small, fill: INK }}>of the test load processed</text>
     </svg>
   )
 }
@@ -154,7 +149,7 @@ export function PantryArt() {
           <rect x="16" y="90" width="52" height="16" rx="8" fill={SAGE} />
           <text x="42" y="101" textAnchor="middle" style={{ ...small, fill: PAPER, fontWeight: 700 }}>Checked in</text>
           <text x="42" y="120" textAnchor="middle" style={{ ...small, fill: INK }}>Pickup today</text>
-          <text x="42" y="131" textAnchor="middle" style={{ ...small, fontSize: 6.2, fill: '#6B7A94' }}>Survey after pickup</text>
+          <text x="42" y="131" textAnchor="middle" style={{ ...small, fontSize: 6.2, fill: '#6B7A94' }}>Single-use pass</text>
         </>
       ))}
       {phone(124, (
@@ -163,7 +158,7 @@ export function PantryArt() {
           {[
             ['Student', 'In', SAGE, PAPER],
             ['Student', 'In', SAGE, PAPER],
-            ['Student', 'Wait', SUN, INK],
+            ['Student', 'Next', SUN, INK],
             ['Volunteer', 'Shift', SOFT, INK],
             ['Student', 'In', SAGE, PAPER],
           ].map(([who, tag, c, t], i) => (
@@ -192,7 +187,7 @@ export function PantryArt() {
 }
 
 // A city street grid with cab trips traced across it (busier routes warmer),
-// pickup hot spots, and an hourly demand chart beside the headline numbers.
+// pickup hot spots, and an hourly chart beside the headline numbers.
 export function CabArt() {
   const trips: [d: string, color: string, width: number][] = [
     ['M20 150 L60 150 L60 110 L120 110 L120 60 L170 60', SUN, 2.2],
@@ -234,13 +229,13 @@ export function CabArt() {
 
       {/* numbers */}
       <rect x="204" y="108" width="104" height="36" rx="6" fill={PAPER} />
-      <text x="214" y="125" style={{ ...label, fill: INK, fontSize: 14, fontWeight: 800 }}>500K+</text>
-      <text x="214" y="137" style={{ ...small, fill: INK }}>GPS records cleaned</text>
+      <text x="214" y="125" style={{ ...label, fill: INK, fontSize: 14, fontWeight: 800 }}>744K</text>
+      <text x="214" y="137" style={{ ...small, fill: INK }}>Chicago cab trips</text>
       <rect x="204" y="150" width="104" height="36" rx="6" fill={PAPER} />
-      <text x="214" y="167" style={{ ...label, fill: INK, fontSize: 14, fontWeight: 800 }}>&lt; 1s</text>
-      <text x="214" y="179" style={{ ...small, fill: INK }}>to explore a pattern</text>
+      <text x="214" y="167" style={{ ...label, fill: INK, fontSize: 14, fontWeight: 800 }}>6 views</text>
+      <text x="214" y="179" style={{ ...small, fill: INK }}>linked by one time range</text>
     </svg>
   )
 }
 
-export const PROJECT_ART: Record<string, ComponentType> = { pantry: PantryArt, cab: CabArt, migration: MigrationArt, cctv: CctvArt }
+export const PROJECT_ART: Partial<Record<ProjectId, ComponentType>> = { pantry: PantryArt, cab: CabArt, migration: MigrationArt, cctv: CctvArt }

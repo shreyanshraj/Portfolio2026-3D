@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { OBJECTS, HOME_TIME } from '../content'
-import type { ActionKind, ObjectId } from '../content'
+import type { ActionKind, ObjectId, ProjectId } from '../content'
 import type { Phase } from '../clock'
 
 // What a bubble's button asks App to do.
 export interface BubbleAction {
   kind: ActionKind
-  project?: string
+  project?: ProjectId
 }
 
 const CloseIcon = () => (
