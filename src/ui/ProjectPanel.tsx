@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { PROJECTS } from '../content'
+import { track } from '../analytics'
 import { PROJECT_ART } from './ProjectArt'
 
 // Sits beside the zoomed-in laptop.
@@ -11,6 +13,8 @@ interface ProjectPanelProps {
 export function ProjectPanel({ current, onChoose, onBack }: ProjectPanelProps) {
   const p = PROJECTS.find((x) => x.id === current) ?? PROJECTS[0]
   const Art = PROJECT_ART[p.id]
+  // counts the first project shown and each one chosen after it
+  useEffect(() => track('project-view', p.id), [p.id])
   return (
     <section className="project-panel" aria-labelledby="project-name">
       <button className="btn" onClick={onBack}>
@@ -27,7 +31,7 @@ export function ProjectPanel({ current, onChoose, onBack }: ProjectPanelProps) {
       {p.status && <p className="project-stack">{p.status}</p>}
       {p.link && (
         <p className="project-stack">
-          <a href={p.link} target="_blank" rel="noreferrer">
+          <a href={p.link} target="_blank" rel="noreferrer" onClick={() => track('project-github', p.id)}>
             View the code on GitHub
           </a>
         </p>

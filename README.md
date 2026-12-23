@@ -87,6 +87,50 @@ form. Messages are posted to the Formspree form set as `CONTACT_FORM.endpoint`
 in `src/content.ts`, which emails them to you. Set the endpoint to `null` and
 Send opens the visitor's email app with their message filled in instead.
 
+## Analytics
+
+Two free, cookie-free tools that collect no personal data, so there's no
+cookie banner:
+
+- **Vercel Web Analytics**: visits, referrers, countries and devices. Turn it
+  on in the project's Analytics tab on Vercel. `<Analytics />` is rendered in
+  `src/main.tsx`, only in the production build (not in dev or the inline build).
+- **GoatCounter**: what visitors do in the room. All of it is in
+  `src/analytics.ts`; the rest of the app only calls `track(name, detail)`.
+
+GoatCounter only runs when `VITE_GOATCOUNTER_CODE` is set at build time (in
+Vercel: Project Settings, Environment Variables, Production only), and never
+in `npm run dev` or `npm run build:inline`. The dashboard is at
+`https://<code>.goatcounter.com`.
+
+Events (the detail is always an id from the code, never anything a visitor typed):
+
+| Event path | When |
+|---|---|
+| `view/<hash>` | the hash route changes (`view/resume`, `view/room`) |
+| `object-open/<id>` | a bubble opens (e.g. `object-open/laptop`) |
+| `window-toggle` | the window is opened or closed |
+| `music-play` | the record player starts |
+| `projects-open` | "See projects" (or "See the app") opens the projects panel |
+| `project-view/<id>` | a project is shown in the panel, including the first one |
+| `project-github/<id>` | a project's GitHub link is clicked |
+| `resume-download` | the résumé's Download PDF link is clicked |
+| `contact-open` | the contact panel opens (header, the glass door's bubble, or the fallback) |
+| `contact-sent` | a message is sent (or the email-app fallback opens) |
+| `email-copy` | the email address is copied |
+
+GoatCounter's script and endpoint go through our own domain (`/gc/count.js`
+and `/gc/count`, rewrites in `vercel.json`) so fewer ad blockers drop them.
+Rewrites can't read environment variables, so **the GoatCounter code is also
+written in `vercel.json`** (`https://<code>.goatcounter.com/count`): change it
+there too if the code changes.
+
+Check after deploying: GoatCounter tells visitors apart by IP address, and the
+proxy can hide it. If the dashboard shows almost every visit as the same
+visitor, or no countries, remove the `/gc/count` rewrite from `vercel.json`
+and set `ENDPOINT` in `src/analytics.ts` to
+`https://<code>.goatcounter.com/count`, keeping only the script rewrite.
+
 ## Résumé PDF
 
 The "Download PDF" button on `#resume` serves `public/resume/Shreyansh_Raj_Resume.pdf`.

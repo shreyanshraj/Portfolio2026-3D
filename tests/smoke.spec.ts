@@ -138,3 +138,21 @@ test('speech bubbles stay on screen and beside their object', async ({ page, isM
     }
   }
 })
+
+// The test build has no VITE_GOATCOUNTER_CODE, so analytics stay off.
+test('with no GoatCounter code set, clicking objects sends nothing to /gc/', async ({ page }) => {
+  const hits: string[] = []
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname.startsWith('/gc/')) hits.push(r.url())
+  })
+  await page.goto('./?start=now&time=morning')
+  await expect(page.getByText('Click anything in the room.')).toBeVisible({ timeout: 20_000 })
+  for (const name of ['Raj at the desk', 'Glass door']) {
+    await page.getByRole('button', { name }).click()
+    await page.keyboard.press('Escape')
+  }
+  await page.locator('.anchor[data-anchor="window"] .spot').click()
+  await page.locator('.anchor[data-anchor="record"] .spot').click()
+  await page.waitForTimeout(500)
+  expect(hits).toEqual([])
+})

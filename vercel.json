@@ -4,6 +4,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "rewrites": [
+    { "source": "/gc/count.js", "destination": "https://gc.zgo.at/count.js" },
+    { "source": "/gc/count", "destination": "https://shreyanshraj.goatcounter.com/count" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",

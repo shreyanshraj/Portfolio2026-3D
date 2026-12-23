@@ -10,6 +10,7 @@ import type { ObjectId } from './content'
 import type { View } from './scene/Experience'
 import { initialPhase, phaseAt } from './clock'
 import { toggleRadio, isPlaying } from './audio/radio'
+import { track } from './analytics'
 
 // Which side of the object its speech bubble opens on.
 // (The window has none: clicking it opens or closes it instead.)
@@ -65,7 +66,10 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
 function useHashRoute() {
   const [hash, setHash] = useState(window.location.hash)
   useEffect(() => {
-    const on = () => setHash(window.location.hash)
+    const on = () => {
+      setHash(window.location.hash)
+      track('view', window.location.hash.slice(1) || 'room')
+    }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
@@ -146,6 +150,11 @@ function Home() {
   const backdrop = useRef<HTMLDivElement>(null)
   const overlay = useRef<HTMLDivElement>(null)
   const [picked, setPicked] = useState<ObjectId | null>(null)
+  // read by pick() without making it a new function on every click
+  const pickedRef = useRef(picked)
+  useEffect(() => {
+    pickedRef.current = picked
+  }, [picked])
   const [view, setView] = useState<View>('room')
   const [project, setProject] = useState('pantry')
   const [contactOpen, setContactOpen] = useState(false)
@@ -179,29 +188,42 @@ function Home() {
       // toggleRadio() must run right here in the click handler, not in an
       // effect, or the browser blocks the audio
       if (id === 'record') {
-        setMusicOn(toggleRadio())
+        const playing = toggleRadio()
+        setMusicOn(playing)
+        if (playing) track('music-play')
         return
       }
       if (OBJECTS[id]?.toggle) {
         setWindowOpen((w) => !(w ?? phase !== 'night'))
+        track('window-toggle')
         return
       }
+      // only count an open, not the second click that closes it
+      if (pickedRef.current !== id || open) track('object-open', id)
       setPicked((p) => (p === id && !open ? null : id))
     },
     [phase]
   )
   const close = useCallback(() => setPicked(null), [])
-  const action = useCallback((a: BubbleAction) => {
-    if (a.kind === 'message') {
-      setPicked(null)
-      setContactOpen(true)
-    }
-    if (a.kind === 'projects') {
-      if (a.project) setProject(a.project)
-      setPicked(null)
-      setView('projects')
-    }
+  const openContact = useCallback(() => {
+    setContactOpen(true)
+    track('contact-open')
   }, [])
+  const action = useCallback(
+    (a: BubbleAction) => {
+      if (a.kind === 'message') {
+        setPicked(null)
+        openContact()
+      }
+      if (a.kind === 'projects') {
+        if (a.project) setProject(a.project)
+        setPicked(null)
+        setView('projects')
+        track('projects-open')
+      }
+    },
+    [openContact]
+  )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -224,7 +246,7 @@ function Home() {
           <RoleTicker />
         </div>
         <span className="top-actions">
-          <button className="btn top-link" onClick={() => setContactOpen(true)}>
+          <button className="btn top-link" onClick={openContact}>
             Get in touch
           </button>
           <a className="btn top-link" href="#resume">
@@ -235,7 +257,7 @@ function Home() {
 
       <div className="stage">
         {failed ? (
-          <RoomFallback onContact={() => setContactOpen(true)} />
+          <RoomFallback onContact={openContact} />
         ) : (
           <SceneBoundary onError={onSceneError}>
             <Suspense fallback={<p className="loading">Setting up the room</p>}>

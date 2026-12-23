@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { CONTACT, RESUME } from '../content'
+import { track } from '../analytics'
 
 // The PDF lives in public/resume/. The inline preview build can't ship a PDF,
 // so it leaves the button out.
@@ -19,7 +20,7 @@ export function Resume({ roomHref = '#room' }: { roomHref?: string }) {
       <p className="no-print resume-actions">
         <a href={roomHref}>Back to the room</a>
         {PDF_URL && (
-          <a className="btn btn-solid" href={PDF_URL} download="Shreyansh_Raj_Resume.pdf">
+          <a className="btn btn-solid" href={PDF_URL} download="Shreyansh_Raj_Resume.pdf" onClick={() => track('resume-download')}>
             Download PDF
           </a>
         )}

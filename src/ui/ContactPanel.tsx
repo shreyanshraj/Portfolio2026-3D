@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CONTACT, CONTACT_FORM } from '../content'
+import { track } from '../analytics'
 
 const EMAIL = CONTACT.find((c) => c.href.startsWith('mailto:'))?.label
 
@@ -56,6 +57,7 @@ export function ContactPanel({ onClose }: { onClose: () => void }) {
       const subject = encodeURIComponent(`Hello from ${data.name || 'your website'}`)
       const body = encodeURIComponent(`${data.message}\n\n${data.name}\n${data.email}`)
       window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`
+      track('contact-sent')
       return
     }
     setStatus('sending')
@@ -66,6 +68,7 @@ export function ContactPanel({ onClose }: { onClose: () => void }) {
         body: JSON.stringify({ ...data, _subject: `Website message from ${data.name}` }),
       })
       setStatus(res.ok ? 'sent' : 'error')
+      if (res.ok) track('contact-sent')
     } catch {
       setStatus('error')
     }
@@ -76,6 +79,7 @@ export function ContactPanel({ onClose }: { onClose: () => void }) {
       // `!`: CONTACT always has a mailto entry
       await navigator.clipboard.writeText(EMAIL!)
       setCopied(true)
+      track('email-copy')
       setTimeout(() => setCopied(false), 2000)
     } catch {
       setCopied(false)
