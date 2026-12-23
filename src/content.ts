@@ -5,7 +5,7 @@ export type ActionKind = 'projects' | 'resume' | 'message'
 export interface ObjectAction {
   kind: ActionKind
   label: string
-  project?: string // which project 'projects' opens on
+  project?: ProjectId // which project 'projects' opens on
 }
 export interface ObjectInfo {
   label: string
@@ -37,13 +37,13 @@ const OBJECT_INFO = {
   laptop: {
     label: 'MacBook',
     title: 'This is where the projects live.',
-    body: 'Pitchfork Pantry is the one on screen right now. There are three more behind it.',
+    body: 'The food bank app is the one on screen right now. There are three more behind it.',
     action: { kind: 'projects', label: 'See projects' },
   },
   coffee: {
     label: 'Coffee',
     title: 'Third cup.',
-    body: "This one goes to Pitchfork Pantry, the food pantry app I'm getting ready for the App Store and Google Play.",
+    body: "This one goes to the food bank app I'm getting ready for the App Store and Google Play.",
     // the room follows the visitor's clock, so the coffee does too
     byPhase: {
       evening: { title: 'Last cup of the day.' },
@@ -122,7 +122,7 @@ export const CONTACT: { label: string; href: string }[] = [
   { label: 'GitHub', href: 'https://github.com/shreyanshraj' },
 ]
 
-export interface Project {
+interface ProjectInfo {
   id: string
   name: string
   summary: string
@@ -130,20 +130,22 @@ export interface Project {
   status?: string
   link?: string
 }
-export const PROJECTS: Project[] = [
+// As with OBJECT_INFO: `as const satisfies` keeps the ids literal, so ProjectId
+// is the exact list of project ids, and every entry is still checked.
+const PROJECT_LIST = [
   {
     id: 'pantry',
-    name: 'Pitchfork Pantry',
+    name: 'Food bank app',
     summary:
-      "A mobile app for a food pantry organization, planned for about 500 students a week across 4 campuses and up to 10 check-ins at once. I'm the sole developer. QR check-in cut each check-in from about 20 seconds to under 3, and it also runs surveys, a waitlist and volunteer tracking.",
+      "A mobile app for a food bank in Tempe, Arizona, planned for about 500 students a week across 4 campuses and up to 10 check-ins at once. I'm the sole developer. Single-use QR passes cut each check-in from about 20 seconds to under 3, and it also runs an eligibility survey, volunteer sign-ups and DoorDash delivery requests.",
     stack: 'React Native, TypeScript, Firebase',
     status: 'App Store and Google Play submission in preparation',
   },
   {
     id: 'cab',
     name: 'Cab trajectory visualization',
-    summary: 'Cleaned 500K+ GPS cab-trip records and plotted their trajectories on an interactive map, fast enough to explore demand patterns in under a second.',
-    stack: 'Pandas, D3.js',
+    summary: 'A team dashboard for 744K Chicago cab trips, prepared with Pandas: trip routes drawn on real roads with the Google Maps Directions API, pickup hot spots, and traffic speed by hour of day.',
+    stack: 'Pandas, D3.js, Google Maps, Leaflet',
     link: 'https://github.com/shreyanshraj/ShreyanshRaj-Traffic-Visualization',
   },
   {
@@ -155,13 +157,21 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'cctv',
-    name: 'Real-time face recognition on CCTV streams',
+    name: 'Serverless face recognition on video',
     summary:
-      'A serverless computer-vision pipeline that sustains 500+ frames a minute with auto-scaling. Async SQS messaging and batched Lambda calls cut end-to-end latency by 80%, and keeping one instance warm made processing about 40% faster.',
-    stack: 'AWS (EC2, SQS, S3, Lambda), Docker, Kubernetes, OpenCV',
+      'An event-driven pipeline on AWS Lambda that identifies the person in each uploaded video: FFmpeg pulls a frame, and a containerized PyTorch model finds the face and matches it against known people. It processed a 100-video test load end to end in under 300 seconds, scaling automatically.',
+    stack: 'AWS (Lambda, S3, ECR), Docker, PyTorch, OpenCV, FFmpeg',
     link: 'https://github.com/shreyanshraj/AWS-Cloud-Facial-Recogniition',
   },
-]
+] as const satisfies readonly ProjectInfo[]
+
+export type ProjectId = (typeof PROJECT_LIST)[number]['id']
+export interface Project extends ProjectInfo {
+  id: ProjectId
+}
+export const PROJECTS: readonly Project[] = PROJECT_LIST
+// For ids read from untyped places, such as a write-up's frontmatter.
+export const isProjectId = (x: string): x is ProjectId => PROJECTS.some((p) => p.id === x)
 
 // Image files for the two posters above the TV. Leave as null to show the
 // original painted prints. To use your own, put the images in public/posters/
@@ -230,24 +240,24 @@ export const RESUME: Resume = {
   ],
   projects: [
     {
-      name: 'Pitchfork Pantry',
+      name: 'Food Bank App',
       tech: 'React Native, TypeScript, Firebase',
       note: 'App Store and Google Play submission in preparation',
-      text: 'Sole developer of a mobile app for a food pantry organization, with load balancing and capacity planning for ~500 weekly students across 4 campuses and up to 10 concurrent check-ins; implemented QR-based check-in and authentication, cutting check-in time from ~20 seconds to under 3 seconds; added dynamic surveys, a waitlist, and volunteer tracking.',
+      text: 'Sole developer of a mobile app for a food bank in Tempe, Arizona, built for ~500 weekly students across 4 campuses and up to 10 concurrent check-ins; implemented single-use QR check-in and university-only authentication, cutting check-in time from ~20 seconds to under 3 seconds; added a server-scored eligibility survey, volunteer sign-ups, and DoorDash delivery requests, all writes going through Cloud Functions.',
     },
     {
       name: 'Cab Trajectory Visualization',
-      tech: 'Pandas, D3.js',
+      tech: 'Pandas, D3.js, Google Maps, Leaflet',
       note: 'August 2024',
       link: 'https://github.com/shreyanshraj/ShreyanshRaj-Traffic-Visualization',
-      text: 'Cleaned 500K+ GPS cab-trip records with Pandas and plotted trip trajectories on an interactive map with D3.js, enabling sub-second exploration of spatial demand patterns.',
+      text: 'Team project: prepared 744K Chicago cab-trip records with Pandas for an interactive D3.js dashboard; drew trip trajectories on real roads by rebuilding each route with the Google Maps Directions API in batches, alongside pickup hot-spot maps and a radial heat map of speed by hour.',
     },
     {
-      name: 'Real-Time Face Recognition on CCTV Streams',
-      tech: 'AWS (EC2, SQS, S3, Lambda), Docker, Kubernetes, OpenCV',
+      name: 'Serverless Face Recognition on Video',
+      tech: 'AWS (Lambda, S3, ECR), Docker, PyTorch, OpenCV, FFmpeg',
       note: 'October 2025',
       link: 'https://github.com/shreyanshraj/AWS-Cloud-Facial-Recogniition',
-      text: 'Built a serverless computer-vision pipeline sustaining 500+ frames/min with auto-scaling; cut end-to-end latency 80% via async SQS messaging and batched Lambda invocations; fixed Lambda cold starts by keeping an instance warm, making processing ~40% faster.',
+      text: 'Built an event-driven serverless pipeline on AWS Lambda and S3 that extracts a frame from each uploaded video with FFmpeg and identifies the face with a containerized PyTorch model (MTCNN, InceptionResnetV1); processed a 100-video test load end to end in under 300 seconds with a 100% success rate, scaling to one Lambda run per video.',
     },
   ],
   education: [

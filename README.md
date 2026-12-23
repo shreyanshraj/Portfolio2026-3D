@@ -17,7 +17,8 @@ Built with React, TypeScript, Vite, three.js and React Three Fiber.
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # static site in dist/ (plus the prerendered dist/resume.html)
+npm run build    # static site in dist/ (plus the prerendered dist/resume.html
+                 # and dist/projects/<slug>.html for published write-ups)
 npm run build:inline  # same site with the models bundled into the JS (dist-inline/),
                       # for hosts that won't serve .glb files
 npm run typecheck  # TypeScript (tsc --noEmit)
@@ -34,6 +35,15 @@ loads and a bubble opens, the fallback appears without WebGL or when a model
 fails to load, `#resume` renders, `resume.html` reads fine with JavaScript off,
 and the contact form posts to Formspree (the request is intercepted, so nothing
 is sent).
+
+`tests/writeups.spec.ts` checks the project write-ups: the panel links exactly
+the write-ups that are published in `src/writeups/` (whichever those are), and
+only they get a page; a published write-up's link opens it in the same tab, and its
+page renders without the room; and a bad `project` or a duplicate `slug`
+throws, naming the file. The link and page tests use a fixture in
+`tests/fixtures/writeups/`, built in place of the real write-ups by a second
+build, `vite build --mode e2e` into `dist-e2e/` on port 4174, which Playwright
+starts alongside the normal one.
 
 `.github/workflows/ci.yml` runs the type check, lint and the tests on every
 push and pull request.
@@ -56,7 +66,9 @@ The domain's DNS is on Cloudflare and points at Vercel. Keep those records
 (`public/og-image.png`, a 1200×630 screenshot of the room). `public/robots.txt`
 and `public/sitemap.xml` list the room and `/resume`. The absolute URLs in
 these files assume the site is at https://shreyanshraj.com/; change them, and
-`SITE` in `scripts/prerender-resume.mjs`, if it lives elsewhere.
+`SITE` in `scripts/prerender-resume.mjs` and `scripts/prerender-writeups.mjs`,
+if it lives elsewhere. When you publish a write-up, add its `/projects/<slug>`
+URL to `public/sitemap.xml`.
 
 ## Performance
 
@@ -114,6 +126,7 @@ Events (the detail is always an id from the code, never anything a visitor typed
 | `projects-open` | "See projects" (or "See the app") opens the projects panel |
 | `project-view/<id>` | a project is shown in the panel, including the first one |
 | `project-github/<id>` | a project's GitHub link is clicked |
+| `writeup-open/<id>` | a project's "Read the technical write-up" link is clicked |
 | `resume-download` | the résumé's Download PDF link is clicked |
 | `contact-open` | the contact panel opens (header, the glass door's bubble, or the fallback) |
 | `contact-sent` | a message is sent (or the email-app fallback opens) |
@@ -136,6 +149,86 @@ and set `ENDPOINT` in `src/analytics.ts` to
 The "Download PDF" button on `#resume` serves `public/resume/Shreyansh_Raj_Resume.pdf`.
 Replace that file to update it; keep the same name or change `PDF_URL` in
 `src/ui/Resume.tsx`.
+
+## Project write-ups
+
+Each project can have a technical write-up at `/projects/<slug>`, e.g.
+`shreyanshraj.com/projects/food-bank-app`. They're Markdown files in
+`src/writeups/`, one per project, named after the slug. Each starts with a
+frontmatter block:
+
+```md
+---
+project: pantry
+slug: food-bank-app
+published: false
+role: Sole developer
+status: Preparing App Store and Google Play release
+summary: A mobile app for a food pantry organization. QR check-in cut each check-in from about 20 seconds to under 3.
+---
+```
+
+| Field | Meaning |
+|---|---|
+| `project` | Which project it's about: an `id` from `PROJECTS` in `src/content.ts` (`pantry`, `cab`, `migration`, `cctv`). Required. |
+| `slug` | The URL: `/projects/<slug>`. Lowercase letters, digits and hyphens. Required. |
+| `published` | `true` or `false`. Required. |
+| `summary` | The line under the title, and the page's description in search results and link previews. Required. |
+| `role` | Shown as "Role" in the facts strip. Optional. |
+| `status` | Shown as "Status". Optional; falls back to the project's `status` in `content.ts`. |
+
+One `key: value` per line, with no quotes; lines starting with `#` are comments.
+"Built with" and the GitHub link come from the project in `content.ts`, and the
+illustration from `src/ui/ProjectArt.tsx`.
+
+**`published: true` is what makes it appear.** Only then does `npm run build`
+write `dist/projects/<slug>.html` and the project panel show "Read the technical
+write-up". Like the résumé, the page is static HTML with no 3D room. Its only
+JavaScript is a small inline script (`src/ui/scrollSpy.ts`, copied in by the
+prerender) that highlights the "On this page" link for the section being read;
+with JavaScript off, the list still works as plain links. Each project can have
+one published write-up.
+
+The write-up opens in the same tab. While the projects panel is open, the room's
+URL is `/#projects/<id>` (see `src/roomLink.ts`), and the write-up's "Back to the
+room" links go there. So Back, or either link, reopens the panel on the same
+project, without the opening light-up.
+
+"Get in touch" on a write-up opens the same contact form as the room. The static
+page loads it only on the first click: a small inline script loads the
+`contact` bundle (`src/contactEntry.ts`, a second entry in `vite.config.js`).
+Until then, and for visitors without JavaScript, the button is a plain email
+link.
+
+**A bad field fails the build**, with the file named: an unknown `project`, a
+missing or badly formed `slug`, `published` that isn't exactly `true` or
+`false`, a missing `summary`, an unknown field, two files with the same slug, or
+two published write-ups for one project. For example:
+
+```
+prerender-writeups: food-bank-app.md: "project: pantryy" is not a project id in src/content.ts
+```
+
+**To preview a draft**, run `npm run dev` and open
+`http://localhost:5173/projects/<slug>?draft=1`. To click through from the room
+instead, open `http://localhost:5173/?draft=1`: the project panel then links
+drafts too, as "Read the technical write-up (draft)". Without `?draft=1`, or in
+any production build, an unpublished write-up has no link and its page shows
+"That write-up isn't here".
+`[Fill in: …]` paragraphs show with a dashed border so they're easy to spot.
+
+**Each project page has its own tab icon**, from `public/favicons/<project>.svg`
+(64×64, in the site icon's style). A write-up whose project has no icon there
+uses the site icon (`public/favicon.svg`), and the build says so.
+
+**`##` headings become the "On this page" list**, each linking to its section
+(`###` headings don't appear in it). Write the body in ordinary Markdown,
+including tables, task lists and fenced code. Raw HTML isn't rendered.
+
+The page layout is `src/ui/WriteUp.tsx`, the parsing and checks are
+`src/writeups.ts`, and the prerender is `scripts/prerender-writeups.mjs`. The
+inline build (`npm run build:inline`) can't serve other pages, so it leaves the
+link out.
 
 ## Where things live
 

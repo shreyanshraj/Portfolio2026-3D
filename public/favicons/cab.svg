@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Cab trajectories: a route along city streets from a pickup to a dropoff -->
+  <clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="#3a4566"/>
+    <g stroke="#4a5577" stroke-width="2">
+      <path d="M0 22H64M0 42H64M22 0V64M42 0V64"/>
+    </g>
+    <path d="M14 50V32H32V14H50" fill="none" stroke="#f2c14e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="14" cy="50" r="6" fill="#5e7a5a" stroke="#f7f8f5" stroke-width="2.5"/>
+    <circle cx="50" cy="14" r="6" fill="#b5684b" stroke="#f7f8f5" stroke-width="2.5"/>
+  </g>
+</svg>

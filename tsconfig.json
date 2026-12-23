@@ -14,5 +14,5 @@
     "paths": { "@model-source": ["./src/scene/sources/url.ts"] }
   },
   "include": ["src"],
-  "exclude": ["src/**/*.generated.js", "dist", "dist-inline", "node_modules"]
+  "exclude": ["src/**/*.generated.js", "dist", "dist-inline", "dist-e2e", "node_modules"]
 }
